@@ -1,0 +1,145 @@
+Prompt 1
+
+I am building a REST API for an event seat reservation system.
+the project has already been initialized using npm. I want to use the builtin node:sqlite dbsync moduble do not install an external sqlite package
+please congiture the niitial project structure
+1. configurer the tsconfig.json for strict ts ES2022 target nodeNext module and moduleResolution, esModuleInterop and node types
+2 configure package.json with:
+"type": "module"
+scripts:
+dev: tsx watch src/server.ts
+start: tsx src/server.ts
+test: tsx --test tests/reservations.test.ts
+typecheck: tsc --noEmit
+3. create the following files
+src/app.ts server.ts. database.ts auth.ts event.ts reservation.ts
+tests/reservations.test.ts
+4. create .gitignore excluding node_modules, .env files, sqlite db files and journal files, dist and coverage
+5. create a minimal express application with
+helment express.json with an 8kb limit and GET /health endpoint returning {"status": "okay" } and centralized error handling and also server listening on 127.0.0.1 port 3000
+
+plz separate express application creation from server startup so I can test it using Supertest Use .js extensions for relative imports following TS NodeNext converntions. Do not implement reservation business logic yest. Keep everything simple and readable. Run the TS type checker and fix any errors
+
+---
+
+Prompt 2
+
+Now implement the databse and authentication layers for the event reservation api use the builtin node:sqlite DatabaseSync.
+requirements:
+create arc.database.ts
+support a configurable datable path tso tests can use an isolated temporary db. Default db file: events:sqlite
+enable
+PRAGMA foreign_keys = ON
+PRAGMA busy_timeout = 3000
+create the following tables
+events:
+id TEXT PRIMARY KEY
+date TEXT NOT NULL
+capacity InTEGER NOT NULL CHECK(capacity > 0)
+reservations
+id TEXT PRIMARY KEY
+user_id TEXT NOT NULL
+event_id TEXT NOT NULL REFERENCES events(id)
+seats INTEGER NOT NULL CHECK (seats > 0)
+idempotency_key text not null
+status text not null default 'active'
+status must be active or cancelled
+createcd_at text not null
+unique(ser_id, idempotency_key)
+
+careat an index on event_id for active reservations
+create a sql view for event availablility capacity minus the sum of active reservation eats
+create a resuable synchronous transaction eats
+BEGIN IMMEDIATE
+COMMIT
+ROLLBACK
+
+The transction helper must roll back on errors
+
+authentication reqireents
+implement lcal demo authentication using bearer tokens use node:crypto randomBytes to generate secure, temporary tokens at run time
+create three users:
+- admin with admin role, alice withuser role and bob with user role
+
+plz implement
+authentication middleware admin authrozation middleware and types authenticated userinformation never accept user identity from requiest bodies
+
+return 401 when authentication is misssing or invalid or 403 when authenticated user lacks permission.
+
+print generate tokens only in local server statup never in test output or requested logs
+
+---
+
+Prompt 3
+
+run npm run typecheck and fix erors
+
+---
+
+Prompt 4
+
+implement the event management REST endpoints in events.ts and integrate them into the Express app
+POST called '/events'
+
+requrements
+require authentication and admin role, validate request body using zod, require a valid future ISO 8601 UTC date and capacity to be a positive integer and maximum capacity is 1000000 and generate event IDs with crypto.randomUUID() and also user parameterized SQL satatments also return 201 create with id date capacity and available also return 400 for invalid input
+
+example request is
+
+{date: 2099-09-01T18:00:00Z, capacity: 5}
+
+GET called '/events' 
+public endpoint and use the existing database availability view and return all events ordered by date and include id date capacity and available. available seats must exclude cancelled reservations.
+
+use the existing authentication middleware and db keep router handler s concise and readable. do not change the exsiting db schema unless necessary and run npm run type check to fix erros
+
+---
+
+Prompt 5
+
+implement the most importatn business logic of the event reservation API in reservation.ts
+
+endpoint POST /events/:eventId/reservations
+
+authentication is required
+request headaers :
+authroization: Bearer <token>
+Idempotencykey <unique-request-key>
+request body:{seats: 3} 
+use the existing express app, authentication middleware and sqlite db and trenasaction ehlper
+
+---
+
+Prompt 6
+
+implement the remaining reservation endpoints in reservations.ts
+GET /me/erservations
+DELETE /erservations/:reservationId
+because availability is calculated from active reservations, do not manually increment a seat counter and ensure that cancellatin and availabilyt remain consistent
+
+run npm run typecheck and fix errors
+
+---
+
+Prompt 7
+
+implement meaningful automated HTTP integration tests in tests/reservations.test.ts
+use node.js built-in node:test node:assert/strict supertest and exiting express app factory and isolated temporary SQlite db
+fix any failing tests without eakening the assertions
+
+---
+
+Prompt 8
+
+review teh exisitn gimplementation do not rewrite teh app or introduce new fremeworks
+focus on
+race condidtions and overselling, transatction boundaries and rollback behavior and duplicate reservation side effects
+also idempotency key reuse with different payload
+unauthorized reservation access
+repeated cancellation also sql injection invalid input and malformed JSON
+authentication and authrozation also sensitive information disclosuere and TS erros and finally automated test correctness.
+perserve the existing architecture 
+run npm run typecheck and npm test after fixes
+and create a concise professional README file
+
+---
